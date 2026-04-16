@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Employee Viewer</title>
+  <style>
+    :root{
+      --bg:#f3f6fb;
+      --card:#ffffff;
+      --text:#142033;
+      --muted:#5b6b84;
+      --primary:#2563eb;
+      --border:#d8e1ef;
+      --shadow:0 18px 50px rgba(15,23,42,.08);
+      --row1:#eff6ff;
+      --row2:#ecfdf5;
+      --row3:#faf5ff;
+      --row4:#fffbeb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Tahoma, Arial, sans-serif;
+      background:linear-gradient(180deg,#eef4ff 0%, var(--bg) 100%);
+      color:var(--text);
+    }
+    .wrap{
+      width:min(1000px, calc(100% - 24px));
+      margin:32px auto;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid rgba(216,225,239,.9);
+      border-radius:24px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .head{
+      padding:22px 24px 10px;
+      border-bottom:1px solid #edf2fb;
+      background:linear-gradient(90deg,#eff6ff,#ffffff);
+    }
+    .head h1{
+      margin:0 0 8px;
+      font-size:30px;
+      color:#1e3a8a;
+    }
+    .head p{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+    }
+    .body{
+      padding:20px 24px 24px;
+    }
+    .notice{
+      background:#eff6ff;
+      border:1px solid #bfdbfe;
+      color:#1e40af;
+      padding:12px 14px;
+      border-radius:14px;
+      margin-bottom:16px;
+      font-size:14px;
+    }
+    .error{
+      background:#fef2f2;
+      border:1px solid #fecaca;
+      color:#991b1b;
+    }
+    .ok{
+      background:#ecfdf5;
+      border:1px solid #bbf7d0;
+      color:#166534;
+    }
+    .table-wrap{
+      overflow:auto;
+      border:1px solid var(--border);
+      border-radius:18px;
+      background:#fff;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width:700px;
+    }
+    th{
+      background:linear-gradient(90deg,#1d4ed8,#2563eb);
+      color:#fff;
+      padding:14px;
+      text-align:right;
+      font-size:14px;
+      white-space:nowrap;
+    }
+    td{
+      padding:14px;
+      border-bottom:1px solid #e7edf7;
+      font-size:14px;
+    }
+    tr:last-child td{border-bottom:none}
+    tbody tr:nth-child(1){background:var(--row1)}
+    tbody tr:nth-child(2){background:var(--row2)}
+    tbody tr:nth-child(3){background:var(--row3)}
+    tbody tr:nth-child(4){background:var(--row4)}
+    .pill{
+      display:inline-block;
+      background:#dbeafe;
+      color:#1d4ed8;
+      border:1px solid #bfdbfe;
+      border-radius:999px;
+      padding:6px 10px;
+      font-size:12px;
+      font-weight:700;
+    }
+    .actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:18px;
+    }
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:12px 16px;
+      background:#2563eb;
+      color:#fff;
+      text-decoration:none;
+      border-radius:14px;
+      font-weight:700;
+      font-size:14px;
+    }
+    .btn.light{
+      background:#fff;
+      color:#142033;
+      border:1px solid var(--border);
+    }
+    .small{
+      color:var(--muted);
+      font-size:13px;
+      margin-top:16px;
+    }
+    @media (max-width:640px){
+      .head h1{font-size:24px}
+      .wrap{width:min(100% - 16px, 1000px)}
+      .body,.head{padding-left:16px;padding-right:16px}
+      .btn{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">
+        <h1>بيانات الموظف من QR</h1>
+        <p>أي كاميرا تفتح الرابط، والصفحة تعرض البيانات داخل جدول بشكل منظم وملون.</p>
+      </div>
+      <div class="body">
+        <div id="message" class="notice">جارٍ تحميل البيانات...</div>
+
+        <div class="table-wrap" id="tableWrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>الحقل</th>
+                <th>القيمة</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="actions">
+          <a class="btn light" href="./employees.json">فتح ملف البيانات</a>
+          <a class="btn" href="./master-table.html">فتح الجدول الكامل</a>
+        </div>
+
+        <div class="small">
+          الرابط المتوقع داخل الـ QR يكون بالشكل ده:
+          <span class="pill">viewer.html?id=1201</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadEmployee() {
+      const message = document.getElementById("message");
+      const tableWrap = document.getElementById("tableWrap");
+      const tbody = document.getElementById("tbody");
+
+      const params = new URLSearchParams(window.location.search);
+      const id = (params.get("id") || "").trim();
+
+      if (!id) {
+        message.className = "notice error";
+        message.textContent = "مفيش ID في الرابط. افتح الصفحة بالشكل ده: viewer.html?id=1201";
+        return;
+      }
+
+      try {
+        const response = await fetch("./employees.json");
+        const data = await response.json();
+        const employee = data.find(item => String(item.ID).trim() === id);
+
+        if (!employee) {
+          message.className = "notice error";
+          message.textContent = "الـ ID غير موجود في ملف البيانات.";
+          return;
+        }
+
+        const fields = [
+          ["ID", employee.ID || "-"],
+          ["Name", employee.Name || "-"],
+          ["Title", employee.Title || "-"],
+          ["Date", employee.Date || "-"],
+          ["Phone", employee.Phone || "-"],
+          ["Email", employee.Email || "-"],
+          ["Source File", employee.file || "-"]
+        ];
+
+        tbody.innerHTML = fields.map(([label, value]) => `
+          <tr>
+            <td><strong>${label}</strong></td>
+            <td>${value}</td>
+          </tr>
+        `).join("");
+
+        tableWrap.style.display = "block";
+        message.className = "notice ok";
+        message.textContent = "تم تحميل البيانات بنجاح.";
+      } catch (err) {
+        message.className = "notice error";
+        message.textContent = "حصل خطأ أثناء تحميل البيانات.";
+        console.error(err);
+      }
+    }
+
+    loadEmployee();
+  </script>
+</body>
+</html>

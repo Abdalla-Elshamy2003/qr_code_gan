@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Employee Table</title>
+  <style>
+    :root{
+      --bg:#f3f6fb; --card:#fff; --text:#142033; --muted:#5b6b84; --border:#d8e1ef;
+      --shadow:0 18px 50px rgba(15,23,42,.08); --blue:#eff6ff; --green:#ecfdf5;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#eef4ff 0%, var(--bg) 100%);color:var(--text)}
+    .wrap{width:min(1280px, calc(100% - 24px));margin:28px auto}
+    .card{background:var(--card);border:1px solid rgba(216,225,239,.9);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+    .head{padding:22px 24px;border-bottom:1px solid #edf2fb}
+    .head h1{margin:0 0 8px;font-size:30px;color:#1e3a8a}
+    .head p{margin:0;color:var(--muted);font-size:14px}
+    .body{padding:20px 24px 24px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+    input{padding:12px 14px;border:1px solid var(--border);border-radius:14px;min-width:280px}
+    .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:18px;background:#fff}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:1000px}
+    th{background:linear-gradient(90deg,#1d4ed8,#2563eb);color:#fff;padding:14px;text-align:right;font-size:14px}
+    td{padding:14px;border-bottom:1px solid #e7edf7;font-size:14px}
+    tbody tr:nth-child(odd){background:var(--blue)}
+    tbody tr:nth-child(even){background:var(--green)}
+    a.id-link{color:#1d4ed8;font-weight:700;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">
+        <h1>الجدول الكامل</h1>
+        <p>كل البيانات الموجودة في ملف الموظفين مع رابط مباشر لكل ID.</p>
+      </div>
+      <div class="body">
+        <div class="toolbar">
+          <input id="search" type="text" placeholder="ابحث بالاسم أو الـ ID أو الوظيفة" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Title</th>
+                <th>Date</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Open</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let allRows = [];
+
+    function render(rows) {
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = rows.map(row => `
+        <tr>
+          <td>${row.ID || "-"}</td>
+          <td>${row.Name || "-"}</td>
+          <td>${row.Title || "-"}</td>
+          <td>${row.Date || "-"}</td>
+          <td>${row.Phone || "-"}</td>
+          <td>${row.Email || "-"}</td>
+          <td><a class="id-link" href="./viewer.html?id=${encodeURIComponent(row.ID || "")}">فتح</a></td>
+        </tr>
+      `).join("");
+    }
+
+    async function init() {
+      const res = await fetch("./employees.json");
+      allRows = await res.json();
+      render(allRows);
+
+      document.getElementById("search").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        const filtered = allRows.filter(row =>
+          String(row.ID || "").toLowerCase().includes(q) ||
+          String(row.Name || "").toLowerCase().includes(q) ||
+          String(row.Title || "").toLowerCase().includes(q)
+        );
+        render(filtered);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
